@@ -150,10 +150,13 @@ class Canvas:
             self.buf[i + 1] = (c[1] * v + self.buf[i + 1] * w) // 15
             self.buf[i + 2] = (c[2] * v + self.buf[i + 2] * w) // 15
 
-    def text(self, x, y, s, face, c):
+    def text(self, x, y, s, face, c, bold=False):
         """Draw string s at (x, y) with atlas face; y = top of glyph cell.
         Glyph cells of one face tile without overlap (pitch == cell height),
-        so text rows can never overlap. Returns end x."""
+        so text rows can never overlap. Returns end x.
+        bold=True draws each glyph twice, 1px apart (synthetic bold):
+        same advance, so layout never shifts; strokes get ~1px thicker,
+        which survives the ~300px downscale better."""
         cw, chh, raw, advs = FACE[face]
         stride = 95 * cw
         cx = x
@@ -163,12 +166,13 @@ class Canvas:
                 o = 0
             a = advs[o]
             cell = o * cw
-            for yy in range(chh):
-                rbase = yy * stride + cell
-                for xx in range(a):
-                    v = raw[rbase + xx]
-                    if v:
-                        self.blend(cx + xx, y + yy, c, v)
+            for dx in ((0, 1) if bold else (0,)):
+                for yy in range(chh):
+                    rbase = yy * stride + cell
+                    for xx in range(a):
+                        v = raw[rbase + xx]
+                        if v:
+                            self.blend(cx + xx + dx, y + yy, c, v)
             cx += a
         return cx
 
@@ -451,8 +455,10 @@ def draw_stories(c):
                 n += 1
                 num = "%d." % n
                 c.text(x0, y, num, 'body', RED)
+                # Story headlines in synthetic bold (same advance, no layout
+                # shift): strokes survive the ~300px downscale better.
                 c.text(x0 + c.text_w(num, 'body') + 6, y,
-                       headline + " - " + source, 'body', INK)
+                       headline + " - " + source, 'body', INK, bold=True)
                 y += 14
         # sources box under the shorter column
         if x0 == 528:

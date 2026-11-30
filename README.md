@@ -9,7 +9,8 @@ one deterministic image summing up 29 November 2026's world news — 43 dated
 stories across 10 regions, a world map, a UTC timeline, and the day in figures.
 
 `main.py` (Python 3.13, standard library only) draws the image with its own
-5x7 bitmap font and its own PNG encoder. No network, no clock, no randomness,
+DejaVu Sans/Bold glyph atlases (baked offline into the file) and its own PNG
+encoder. No network, no clock, no randomness,
 no model calls — all news data is baked in. Two runs produce byte-identical
 output.
 
