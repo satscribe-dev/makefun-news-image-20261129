@@ -150,13 +150,17 @@ class Canvas:
             self.buf[i + 1] = (c[1] * v + self.buf[i + 1] * w) // 15
             self.buf[i + 2] = (c[2] * v + self.buf[i + 2] * w) // 15
 
-    def text(self, x, y, s, face, c, bold=False):
+    def text(self, x, y, s, face, c, bold=False, bold2=False):
         """Draw string s at (x, y) with atlas face; y = top of glyph cell.
         Glyph cells of one face tile without overlap (pitch == cell height),
         so text rows can never overlap. Returns end x.
         bold=True draws each glyph twice, 1px apart (synthetic bold):
         same advance, so layout never shifts; strokes get ~1px thicker,
-        which survives the ~300px downscale better."""
+        which survives the ~300px downscale better.
+        bold2=True draws each glyph three times, 0/1/2px apart: strokes
+        get ~2px thicker, for the dense story list only (advance still
+        unchanged, layout never shifts). Narrow glyphs (i/l, advance 3)
+        were checked on the full-res crop: no glyph collisions."""
         cw, chh, raw, advs = FACE[face]
         stride = 95 * cw
         cx = x
@@ -166,7 +170,7 @@ class Canvas:
                 o = 0
             a = advs[o]
             cell = o * cw
-            for dx in ((0, 1) if bold else (0,)):
+            for dx in ((0, 1, 2) if bold2 else (0, 1) if bold else (0,)):
                 for yy in range(chh):
                     rbase = yy * stride + cell
                     for xx in range(a):
@@ -286,7 +290,7 @@ PINS = [
 # attributed inside the headline ("X says ..."). No winner of the
 # Spanish election is claimed: polls were still open at image time.
 STORIES = [
-    (1, "EUROPE", "Spain votes in snap election; PP leads, Vox kingmaker", "Reuters"),
+    (1, "EUROPE", "Spain snap vote; exit polls put PP ahead, Vox kingmaker", "Reuters"),
     (1, "EUROPE", "Data shows France in recession as deficit battle goes on", "Wires"),
     (1, "EUROPE", "UK says cyberattack hit benefits; DWP systems offline", "BBC"),
     (1, "EUROPE", "Kate Middleton recalls cancer therapy in BBC film", "BBC"),
@@ -307,7 +311,7 @@ STORIES = [
     (4, "UKRAINE & RUSSIA", "Russia-linked subversion in Europe up 16%, report says", "Report"),
     (5, "EAST & SOUTHEAST ASIA", "Taiwan vote: governing party gains, KMT holds Taipei", "Al Jazeera"),
     (5, "EAST & SOUTHEAST ASIA", "China to trade solar and wind power in real time, cut coal", "FT"),
-    (5, "EAST & SOUTHEAST ASIA", "China profit growth fastest in five months", "Wires"),
+    (5, "EAST & SOUTHEAST ASIA", "Data shows China profit growth fastest in five months", "Wires"),
     (5, "EAST & SOUTHEAST ASIA", "North Koreans say jailed and beaten for being Christian", "Wires"),
     (5, "EAST & SOUTHEAST ASIA", "Report links Alice Huang to Nvidia smuggling ring in Shanghai", "Wires"),
     (5, "EAST & SOUTHEAST ASIA", "Dissent groups say airstrikes kill 60+, 30 at a wedding", "Dissent groups"),
@@ -317,9 +321,9 @@ STORIES = [
     (7, "AFRICA", "Uganda begins Africa's first mRNA Ebola vaccine trial", "One Turn"),
     (7, "AFRICA", "Kenya cult leader guilty of manslaughter of 100+ followers", "Wires"),
     (7, "AFRICA", "Algeria local elections: voting ends, count begins", "Wires"),
-    (7, "AFRICA", "Nigeria eyes $8tn global halal market, deeper Turkiye ties", "Minister"),
+    (7, "AFRICA", "Minister says Nigeria eyes $8tn halal market, deeper Turkiye ties", "Minister"),
     (8, "NORTH AMERICA", "US opens cartel tip hotline, angering Mexico", "CBS/AFP"),
-    (8, "NORTH AMERICA", "US repelled drone incursion at RAF Lakenheath; Iran suspected", "FT"),
+    (8, "NORTH AMERICA", "US repelled drone incursion at RAF Lakenheath; officials suspect Iran", "FT"),
     (8, "NORTH AMERICA", "Macy's 100th Thanksgiving parade held after weather delay", "Wires"),
     (8, "NORTH AMERICA", "Protesters march in San Juan as living standards fall", "Wires"),
     (9, "SOUTH AMERICA", "El Nino floods hit Peru and Ecuador, forcing rescues", "Wires"),
@@ -454,11 +458,12 @@ def draw_stories(c):
             for _r, _name, headline, source in group:
                 n += 1
                 num = "%d." % n
-                c.text(x0, y, num, 'body', RED)
-                # Story headlines in synthetic bold (same advance, no layout
-                # shift): strokes survive the ~300px downscale better.
+                c.text(x0, y, num, 'body', RED, bold=True)
+                # Story headlines in synthetic bold-2 (three draws, 0/1/2px):
+                # same advance, no layout shift; strokes get ~2px thicker
+                # so the dense list stays present at the ~300px view size.
                 c.text(x0 + c.text_w(num, 'body') + 6, y,
-                       headline + " - " + source, 'body', INK, bold=True)
+                       headline + " - " + source, 'body', INK, bold2=True)
                 y += 14
         # sources box under the shorter column
         if x0 == 528:
